@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,15 +29,26 @@ jobs:
         run: npx --yes allure-commandline@2.29.0 generate modern/target/allure-results --clean -o modern/target/allure-report
       - name: Validate failure triage
         run: python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+      - name: Recommend regression suites (advisory)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 modern/scripts/regression_plan.py --platform android --base "$BASE_SHA" --head "$HEAD_SHA" --output modern/regression-plan.json
       - name: Summarize framework results
         if: always()
         run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/quality-summary.json
+      - name: Analyze framework results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-test-results
           path: |
             modern/quality-summary.json
+            modern/quality-analysis.json
+            modern/regression-plan.json
             modern/target/surefire-reports/
             modern/target/allure-results/
             modern/target/allure-report/
@@ -100,6 +113,9 @@ jobs:
       - name: Summarize device results
         if: always()
         run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/device-summary.json
+      - name: Analyze device results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/device-summary.json --output modern/device-analysis.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,5 +127,6 @@ jobs:
             modern/target/device-evidence/
             modern/appium-ci.log
             modern/device-summary.json
+            modern/device-analysis.json
           if-no-files-found: warn
           retention-days: 7
