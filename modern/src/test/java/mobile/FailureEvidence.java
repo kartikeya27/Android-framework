@@ -11,8 +11,8 @@ import java.util.UUID;
 final class FailureEvidence {
     private FailureEvidence() {}
     static void capture(AppiumDriver driver, Throwable original, boolean synthetic) {
-        // Never capture an arbitrary app unless explicitly opted in.
-        if (!synthetic && !"true".equalsIgnoreCase(System.getenv("CAPTURE_DEVICE_EVIDENCE"))) return;
+        // Screenshot capture is opt-in, even for Settings on personal devices.
+        if (!"true".equalsIgnoreCase(System.getenv("CAPTURE_DEVICE_EVIDENCE"))) return;
         try {
             byte[] image = driver.getScreenshotAs(OutputType.BYTES);
             Path folder = Path.of("target", "device-evidence");
