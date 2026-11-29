@@ -12,7 +12,12 @@ public class LaunchSmokeTest {
         boolean customApp = !config.appPath().isBlank();
         if (customApp && marker.isBlank()) throw new IllegalArgumentException("APP_READY_ID required with APP_PATH");
         try (var session = new DeviceSession(config)) {
-            assertTrue(new LaunchPage(session.driver).isReady(marker, customApp));
+            try {
+                assertTrue(new LaunchPage(session.driver).isReady(marker, customApp));
+            } catch (Exception | AssertionError failure) {
+                FailureEvidence.capture(session.driver, failure, !customApp);
+                throw failure;
+            }
         }
     }
 }
