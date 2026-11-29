@@ -28,5 +28,24 @@ class TriageTest(unittest.TestCase):
             self.assertEqual(result["malformed_reports"], 1)
             self.assertEqual(result["status"], "no_test_results")
 
+    def test_surefire_aggregate_not_counted_twice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            duplicate = root / "junitreports"
+            duplicate.mkdir()
+            xml = '<testsuite><testcase classname="Demo" name="sample"/></testsuite>'
+            (root / "TEST-TestSuite.xml").write_text(xml)
+            (duplicate / "TEST-Demo.xml").write_text(xml)
+            result = summarize([root])
+            self.assertEqual(result["counts"]["total"], 1)
+            self.assertEqual(result["report_files"], 1)
+
+    def test_independent_suites_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name in ("A", "B"):
+                (root / ("TEST-" + name + ".xml")).write_text('<testsuite><testcase/></testsuite>')
+            self.assertEqual(summarize([root])["counts"]["total"], 2)
+
 if __name__ == "__main__":
     unittest.main()
