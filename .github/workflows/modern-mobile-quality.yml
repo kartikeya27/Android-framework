@@ -5,6 +5,9 @@ on:
   push:
     paths: ['modern/**', '.github/workflows/modern-mobile-quality.yml']
   workflow_dispatch:
+concurrency:
+  group: modern-quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -22,11 +25,17 @@ jobs:
       - name: Generate Allure report
         if: always()
         run: npx --yes allure-commandline@2.29.0 generate modern/target/allure-results --clean -o modern/target/allure-report
+      - name: Validate failure triage
+        run: python3 -m unittest discover -s modern/scripts -p 'test_triage.py'
+      - name: Summarize framework results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/quality-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-test-results
           path: |
+            modern/quality-summary.json
             modern/target/surefire-reports/
             modern/target/allure-results/
             modern/target/allure-report/
@@ -74,6 +83,9 @@ jobs:
           if [ -d modern/target/allure-results ]; then
             npx --yes allure-commandline@2.29.0 generate modern/target/allure-results --clean -o modern/target/allure-report
           fi
+      - name: Summarize device results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/device-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,5 +96,6 @@ jobs:
             modern/target/allure-report/
             modern/target/device-evidence/
             modern/appium-ci.log
+            modern/device-summary.json
           if-no-files-found: warn
           retention-days: 7
