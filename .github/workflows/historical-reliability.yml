@@ -1,0 +1,32 @@
+name: Historical mobile test reliability
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect retained device reports from completed runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p modern/history-input
+          gh run list --workflow modern-mobile-quality.yml --branch "$GITHUB_REF_NAME" --status completed --limit 15 --json databaseId,conclusion \
+            --jq '.[] | select(.conclusion == "success" or .conclusion == "failure") | .databaseId' > /tmp/mobile-runs.txt
+          while read -r run; do
+            for device in 34 35; do
+              dest="modern/history-input/$device/$run"
+              mkdir -p "$dest"
+              gh run download "$run" --name "android-device-evidence-api-$device" --dir "$dest" || echo "Report unavailable for run $run device $device"
+            done
+          done < /tmp/mobile-runs.txt
+      - run: python3 -m unittest discover -s modern/scripts -p 'test_history.py'
+      - run: python3 modern/scripts/history.py modern/history-input --output modern/history-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-reliability-summary
+          path: modern/history-summary.json
+          if-no-files-found: error

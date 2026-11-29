@@ -1,0 +1,133 @@
+name: Modern Android quality checks
+on:
+  pull_request:
+    paths: ['modern/**', '.github/workflows/modern-mobile-quality.yml']
+  push:
+    paths: ['modern/**', '.github/workflows/modern-mobile-quality.yml']
+  workflow_dispatch:
+concurrency:
+  group: modern-quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  framework-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: modern/pom.xml
+      - run: mvn -B -f modern/pom.xml verify
+      - name: Generate Allure report
+        if: always()
+        run: npx --yes allure-commandline@2.29.0 generate modern/target/allure-results --clean -o modern/target/allure-report
+      - name: Validate failure triage
+        run: python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+      - name: Recommend regression suites (advisory)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 modern/scripts/regression_plan.py --platform android --base "$BASE_SHA" --head "$HEAD_SHA" --output modern/regression-plan.json
+      - name: Summarize framework results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/quality-summary.json
+      - name: Analyze framework results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-results
+          path: |
+            modern/quality-summary.json
+            modern/quality-analysis.json
+            modern/regression-plan.json
+            modern/target/surefire-reports/
+            modern/target/allure-results/
+            modern/target/allure-report/
+          if-no-files-found: warn
+
+  device:
+    needs: framework-tests
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    env:
+      CAPTURE_DEVICE_EVIDENCE: 'true'
+      RECORD_DEVICE_VIDEO: 'false'
+      COMMERCE_FIXTURE: 'true'
+      APP_READY_ID: login-title
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: modern/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Appium and platform driver
+        run: |
+          npm install -g appium@3
+          appium driver install uiautomator2@6.0.0
+          appium --version
+          appium driver list --installed
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build synthetic Android fixture
+        run: |
+          gradle -p modern/fixture :app:assembleDebug
+          echo "APP_PATH=$GITHUB_WORKSPACE/modern/fixture/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash modern/scripts/run-device.sh
+      - name: Generate Allure device report
+        if: always()
+        run: |
+          if [ -d modern/target/allure-results ]; then
+            npx --yes allure-commandline@2.29.0 generate modern/target/allure-results --clean -o modern/target/allure-report
+          fi
+      - name: Summarize device results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/device-summary.json
+      - name: Analyze device results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/device-summary.json --output modern/device-analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-device-evidence-api-${{ matrix.api }}
+          path: |
+            modern/target/surefire-reports/
+            modern/target/allure-results/
+            modern/target/allure-report/
+            modern/target/device-evidence/
+            modern/appium-ci.log
+            modern/device-summary.json
+            modern/device-analysis.json
+          if-no-files-found: warn
+          retention-days: 7
