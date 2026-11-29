@@ -6,7 +6,11 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <selenium.version>4.42.0</selenium.version><excluded.groups>device</excluded.groups>
   </properties>
-  <dependencyManagement><dependencies><dependency><groupId>org.seleniumhq.selenium</groupId><artifactId>selenium-bom</artifactId><version>${selenium.version}</version><type>pom</type><scope>import</scope></dependency></dependencies></dependencyManagement>
+  <dependencyManagement><dependencies><dependency><groupId>org.seleniumhq.selenium</groupId><artifactId>selenium-bom</artifactId><version>${selenium.version}</version><type>pom</type><scope>import</scope></dependency>
+    <!-- Patched transitive dependency versions; retain Selenium and Appium compatibility. -->
+    <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.7.2-jre</version></dependency>
+    <dependency><groupId>io.opentelemetry</groupId><artifactId>opentelemetry-bom</artifactId><version>1.67.0</version><type>pom</type><scope>import</scope></dependency>
+  </dependencies></dependencyManagement>
   <dependencies>
     <dependency><groupId>io.appium</groupId><artifactId>java-client</artifactId><version>10.1.1</version><scope>test</scope></dependency>
     <dependency><groupId>org.testng</groupId><artifactId>testng</artifactId><version>7.11.0</version><scope>test</scope></dependency>
