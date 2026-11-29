@@ -10,6 +10,8 @@ record_pid=""
 mkdir -p target/device-evidence
 cleanup() {
   kill "$server_pid" 2>/dev/null || true
+  timeout 15s adb -s "$DEVICE_UDID" logcat -d -v threadtime > target/device-evidence/logcat.txt 2>&1 || true
+  timeout 10s adb devices -l > target/device-evidence/adb-devices.txt 2>&1 || true
   if [ -n "$record_pid" ]; then
     adb -s "$DEVICE_UDID" shell pkill -INT screenrecord >/dev/null 2>&1 || true
     wait "$record_pid" 2>/dev/null || true
@@ -24,6 +26,16 @@ if [ "${CI:-}" = "true" ] && [ "${RECORD_DEVICE_VIDEO:-}" = "true" ] && [ "${COM
 fi
 for attempt in $(seq 1 60); do
   if curl --fail --silent "$APPIUM_URL/status" >/dev/null; then
+    ready=false
+    for check in $(seq 1 30); do
+      if [ "$(timeout 5s adb -s "$DEVICE_UDID" get-state 2>/dev/null || true)" = device ] &&
+         [ "$(timeout 5s adb -s "$DEVICE_UDID" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then
+        ready=true
+        break
+      fi
+      sleep 2
+    done
+    [ "$ready" = true ] || { echo "Emulator readiness gate failed" >&2; exit 1; }
     mvn -B -Pdevice verify
     exit
   fi
