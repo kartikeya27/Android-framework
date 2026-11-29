@@ -8,7 +8,7 @@
   </properties>
   <dependencyManagement><dependencies><dependency><groupId>org.seleniumhq.selenium</groupId><artifactId>selenium-bom</artifactId><version>${selenium.version}</version><type>pom</type><scope>import</scope></dependency>
     <!-- Patched transitive dependency versions; retain Selenium and Appium compatibility. -->
-    <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.7.2-jre</version></dependency>
+    <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>33.8.0-jre</version></dependency>
     <dependency><groupId>io.opentelemetry</groupId><artifactId>opentelemetry-bom</artifactId><version>1.67.0</version><type>pom</type><scope>import</scope></dependency>
   </dependencies></dependencyManagement>
   <dependencies>
