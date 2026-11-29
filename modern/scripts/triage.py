@@ -18,9 +18,17 @@ def classify(kind, error_type):
         return "assertion"
     return "unclassified"
 
+def canonical_reports(paths):
+    """Prefer Surefire aggregate XML over duplicate TestNG class reports."""
+    files = sorted({p for root in paths for p in pathlib.Path(root).rglob("TEST-*.xml")})
+    aggregate_dirs = {p.parent for p in files if p.name == "TEST-TestSuite.xml"}
+    return [p for p in files if not any(
+        p.is_relative_to(folder / "junitreports") for folder in aggregate_dirs
+    )]
+
 def summarize(paths):
     counts = Counter()
-    files = sorted({p for root in paths for p in pathlib.Path(root).rglob("TEST-*.xml")})
+    files = canonical_reports(paths)
     malformed = 0
     for path in files:
         try:
