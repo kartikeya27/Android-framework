@@ -1,0 +1,27 @@
+name: Modern Android quality checks
+on:
+  pull_request:
+    paths: ['modern/**', '.github/workflows/modern-mobile-quality.yml']
+  push:
+    paths: ['modern/**', '.github/workflows/modern-mobile-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framework-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: modern/pom.xml
+      - run: mvn -B -f modern/pom.xml verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-results
+          path: modern/target/surefire-reports/
+          if-no-files-found: warn
