@@ -70,3 +70,30 @@ python3 modern/scripts/history.py modern/history-input --output modern/history-s
 Place retained JUnit reports in `modern/history-input/<device>/<run-id>/`. Mixed pass/fail outcomes across distinct runs of the same device are flagged as **candidates**, not proof of flakiness (code changes can cause mixed results). A manual GitHub workflow collects recent retained device artifacts after the workflow is available on the default branch. Native XCTest result bundles are not included in this JUnit-based analyzer.
 
 The independent vulnerability workflow resolves the modern Maven application and test dependency graph and queries the OSV database for known vulnerabilities. It fails if findings exist or the inventory/query cannot be verified, and uploads a JSON report. It does not require GitHub dependency graph settings. Build plugins, historical code and secrets are outside this scan. External device farms, LLM integration and historical proprietary regression parity are not claimed.
+
+## Phase 4: evidence-based quality intelligence
+
+The Python quality toolkit analyzes only aggregate JUnit-derived outcome counts. By default it produces deterministic hypotheses and recommended next checks. An optional local Ollama model adds unverified suggestions; raw logs, screenshots, credentials and test names are not sent. Output is advisory and never executes commands, modifies tests or overrides CI results.
+
+```bash
+python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+python3 modern/scripts/triage.py modern/target/surefire-reports --output modern/quality-summary.json
+python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
+```
+
+For optional local inference, install Ollama from https://ollama.com/download, start its local service (127.0.0.1:11434), and install a small model such as `qwen2.5:3b`. Then:
+
+```bash
+ollama pull qwen2.5:3b
+python3 modern/scripts/quality_ai.py modern/quality-summary.json --model qwen2.5:3b --output modern/quality-analysis.json
+```
+
+A model is invoked only when valid evidence contains failures; malformed or unavailable model responses retain deterministic results. Aggregate counts cannot establish exact root causes. CI runs without the model or any API key.
+
+### Change-aware regression recommendations
+
+```bash
+python3 modern/scripts/regression_plan.py --platform android --base HEAD~1 --head HEAD --output modern/regression-plan.json
+```
+
+Optionally add `--history modern/history-summary.json` for historical mixed-outcome evidence. Unknown paths or build changes trigger full regression recommendations. The planner is advisory only and does not alter CI execution. Pull request CI publishes the plan, structured analysis, and underlying summary. Real Ollama execution requires a local installed model; CI tests its interface using a mock.
