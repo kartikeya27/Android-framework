@@ -65,7 +65,7 @@ jobs:
         api: [34, 35]
     env:
       CAPTURE_DEVICE_EVIDENCE: 'true'
-      RECORD_DEVICE_VIDEO: 'true'
+      RECORD_DEVICE_VIDEO: 'false'
       COMMERCE_FIXTURE: 'true'
       APP_READY_ID: login-title
     steps:
@@ -103,6 +103,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash modern/scripts/run-device.sh
       - name: Generate Allure device report
         if: always()
