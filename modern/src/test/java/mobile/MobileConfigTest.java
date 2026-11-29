@@ -17,4 +17,14 @@ public class MobileConfigTest {
     public void rejectsCredentialsInUrl() {
         MobileConfig.from(Map.of("DEVICE_UDID", "demo", "APPIUM_URL", "http://user:password@localhost:4723"));
     }
+    @Test(expectedExceptions = IllegalArgumentException.class)
+    public void rejectsNonHttpServer() {
+        MobileConfig.from(Map.of("DEVICE_UDID", "demo", "APPIUM_URL", "file:///tmp/appium"));
+    }
+    @Test public void trimsDeviceIdAndAcceptsRemoteHttps() {
+        var c = MobileConfig.from(Map.of("DEVICE_UDID", " demo ", "APPIUM_URL", "https://example.test:443", "APP_PATH", "/tmp/demo"));
+        assertEquals(c.udid(), "demo");
+        assertEquals(c.server().getScheme(), "https");
+        assertEquals(c.appPath(), "/tmp/demo");
+    }
 }
