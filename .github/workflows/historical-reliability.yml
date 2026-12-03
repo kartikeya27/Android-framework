@@ -8,7 +8,7 @@ jobs:
   analyze:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Collect retained device reports from completed runs
         env:
           GH_TOKEN: ${{ github.token }}
