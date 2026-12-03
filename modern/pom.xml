@@ -4,7 +4,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <selenium.version>4.42.0</selenium.version><excluded.groups>device</excluded.groups>
+    <selenium.version>4.54.0</selenium.version><excluded.groups>device</excluded.groups>
   </properties>
   <dependencyManagement><dependencies><dependency><groupId>org.seleniumhq.selenium</groupId><artifactId>selenium-bom</artifactId><version>${selenium.version}</version><type>pom</type><scope>import</scope></dependency>
     <!-- Patched transitive dependency versions; retain Selenium and Appium compatibility. -->
