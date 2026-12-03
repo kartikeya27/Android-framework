@@ -41,7 +41,7 @@ jobs:
       - name: Analyze framework results
         if: always()
         run: python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-test-results
@@ -117,7 +117,7 @@ jobs:
       - name: Analyze device results
         if: always()
         run: python3 modern/scripts/quality_ai.py modern/device-summary.json --output modern/device-analysis.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-device-evidence-api-${{ matrix.api }}

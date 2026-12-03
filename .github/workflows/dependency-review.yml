@@ -21,7 +21,7 @@ jobs:
       - run: mvn -B -f modern/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile="$GITHUB_WORKSPACE/modern/dependency-tree.json"
       - run: python3 -m unittest discover -s modern/scripts -p 'test_dependency_scan.py'
       - run: python3 modern/scripts/dependency_scan.py modern/dependency-tree.json --format maven --output modern/dependency-security.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: resolved-dependency-security
